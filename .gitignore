@@ -1,0 +1,32 @@
+# ── Node ──────────────────────────────────────────────
+node_modules/
+
+# ── Variables d'environnement (contiennent des secrets) ──
+.env
+.env.local
+.env.production
+
+# ── Logs ──────────────────────────────────────────────
+*.log
+npm-debug.log*
+AUDIT_FRONTEND.md
+
+# ── OS ────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# AI Agent directories
+.agent/
+.claude/
+.codebuddy/
+.codex/
+.continue/
+.cursor/
+.gemini/
+.github/prompts/
+.kiro/
+.opencode/
+.qoder/
+.roo/
+.trae/
+.windsurf/

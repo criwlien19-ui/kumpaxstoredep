@@ -1,0 +1,53 @@
+# ==============================================================
+# Kumpax Store — Overrides Développement Local
+# ==============================================================
+# Ce fichier est automatiquement fusionné par Docker Compose
+# quand vous lancez : docker compose up
+#
+# En production, utiliser :
+#   docker compose -f docker-compose.yml up -d
+#
+# Ce fichier ajoute / modifie pour le dev :
+#   - Ports Odoo (8071) et PostgreSQL (5436) exposés pour débogage
+#   - Hot-reload nodemon pour le frontend
+#   - NODE_ENV=development
+#   - Restart policy relâchée (no)
+# ==============================================================
+
+services:
+
+  kumpa_frontend:
+    build:
+      # Cible de build dev (même Dockerfile, mode dev)
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: "no"
+    environment:
+      - NODE_ENV=development
+      # En dev hors-compose, pointer vers localhost:8071
+      # Ici dans le réseau Docker on garde kumpa_app:8069
+      - ODOO_URL=http://kumpa_app:8069
+    volumes:
+      # Montage du source pour hot-reload (nodemon)
+      - ./frontend:/app
+      # Volume anonyme pour éviter que node_modules hôte écrase celui du container
+      - /app/node_modules
+    command: [ "npx", "nodemon", "--watch", ".", "--ext", "js,json", "index.js" ]
+    ports:
+      # Accès direct au serveur Express sans passer par Nginx (debug)
+      - "3001:3001"
+
+  kumpa_app:
+    restart: "no"
+    ports:
+      # Accès direct à l'interface Odoo admin (débogage, setup initial)
+      - "8569:8069"
+
+  kumpa_host:
+    restart: "no"
+    ports:
+      # Accès direct PostgreSQL (DBeaver, psql, etc.)
+      - "5436:5432"
+
+  kumpa_nginx:
+    restart: "no"

@@ -1,0 +1,43 @@
+{
+  "name": "koumpax",
+  "version": "1.0.0",
+  "description": "Kumpax Store — Bridge API Odoo",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "nodemon index.js",
+    "dev:web": "npx serve -s public/ -p 3000",
+    "start:prod": "NODE_ENV=production node index.js",
+    "test": "jest --forceExit --testTimeout=10000",
+    "test:watch": "jest --watch"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.1",
+    "cors": "^2.8.5",
+    "dompurify": "^3.3.3",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^8.3.1",
+    "helmet": "^8.1.0",
+    "jsdom": "^28.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.10.1",
+    "nodemailer": "^8.0.5"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/**/*.test.js"
+    ],
+    "coverageDirectory": "coverage"
+  }
+}

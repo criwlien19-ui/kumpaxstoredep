@@ -1,0 +1,21 @@
+[
+  {
+    "id": "promo_1776901137447_10",
+    "title": "MEGA",
+    "message": "PROMO",
+    "discountType": "amount",
+    "discountValue": 1250,
+    "scope": "products",
+    "category": "",
+    "productIds": [
+      3
+    ],
+    "popupEnabled": true,
+    "active": true,
+    "startAt": "2026-04-22T23:38",
+    "endAt": "2026-04-23T23:38",
+    "ctaLabel": "Voir l'offre",
+    "updatedAt": "2026-04-22T23:38:57.447Z",
+    "createdAt": "2026-04-22T23:38:57.447Z"
+  }
+]

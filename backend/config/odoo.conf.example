@@ -1,0 +1,44 @@
+[options]
+; ==============================================================
+; Kumpax Store — Configuration Odoo 18
+; ==============================================================
+; Copier en odoo.conf et remplir les valeurs.
+; Les credentials DB doivent correspondre à backend/.env et .env racine.
+; ==============================================================
+
+; ── Base de données ───────────────────────────────────────────
+db_host     = kumpa_host
+db_port     = 5432
+db_user     = odoo
+db_password = change_me_in_production
+db_name     = kumpa_db
+db_sslmode  = prefer
+
+; Désactiver le listing des BDs (sécurité)
+list_db = False
+
+; ── Chemins ───────────────────────────────────────────────────
+addons_path = /mnt/extra-addons,/usr/lib/python3/dist-packages/odoo/addons
+
+; ── Réseau ────────────────────────────────────────────────────
+http_port   = 8069
+; Obligatoire quand Odoo est derrière un reverse proxy
+proxy_mode  = True
+
+; ── Données de démonstration ──────────────────────────────────
+without_demo = True
+
+; ── Logs ──────────────────────────────────────────────────────
+; False = logs vers stdout (recommandé pour Docker)
+logfile   = False
+log_level = warn
+
+; ── Performance (ajuster selon le VPS) ───────────────────────
+; 0 = mode multi-thread (dev/petits serveurs)
+; 2-4 = mode multi-process (production)
+workers            = 2
+max_cron_threads   = 1
+limit_memory_hard  = 2684354560
+limit_memory_soft  = 2147483648
+limit_time_cpu     = 600
+limit_time_real    = 1200

@@ -1,0 +1,134 @@
+# ==============================================================
+# Kumpax Store — Docker Compose Unifié (Base / Production)
+# ==============================================================
+#
+# SERVICES :
+#   kumpa_nginx    → Nginx reverse proxy, seul port exposé (NGINX_PORT:80)
+#   kumpa_frontend → Node.js 24 + Express (React SPA + bridge Odoo)
+#   kumpa_app      → Odoo 18 ERP
+#   kumpa_host     → PostgreSQL 17
+#
+# UTILISATION :
+#   Production  : docker compose -f docker-compose.yml up -d
+#   Dev local   : docker compose up -d          (applique aussi override.yml)
+#
+# PRÉ-REQUIS :
+#   1. Copier .env.example          → .env
+#   2. Copier backend/.env.example  → backend/.env
+#   3. Copier frontend/.env.example → frontend/.env
+#   4. Copier backend/config/odoo.conf.example → backend/config/odoo.conf
+#   5. Mettre à jour toutes les valeurs sensibles
+# ==============================================================
+
+services:
+
+  # ── Reverse Proxy ──────────────────────────────────────────
+  kumpa_nginx:
+    image: nginx:1.27-alpine
+    container_name: kumpa_store_nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PORT:-80}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      kumpa_frontend:
+        condition: service_healthy
+      kumpa_app:
+        condition: service_healthy
+    networks:
+      - kumpa_net
+
+  # ── Frontend Node.js / React SPA ───────────────────────────
+  kumpa_frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: kumpa_store_frontend:latest
+    container_name: kumpa_store_frontend
+    restart: unless-stopped
+    env_file:
+      - ./frontend/.env
+    environment:
+      # Écrase ODOO_URL depuis frontend/.env pour forcer le réseau interne
+      - ODOO_URL=http://kumpa_app:8069
+      - NODE_ENV=production
+    volumes:
+      # C5 : promotions.json persisté hors container (survit aux redémarrages)
+      - ./frontend/data/promotions.json:/app/data/promotions.json
+    depends_on:
+      kumpa_app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    networks:
+      - kumpa_net
+
+  # ── Odoo 18 ERP ────────────────────────────────────────────
+  kumpa_app:
+    image: odoo:18
+    container_name: kumpa_store_app
+    restart: unless-stopped
+    depends_on:
+      kumpa_host:
+        condition: service_healthy
+    environment:
+      # Connexion Odoo → PostgreSQL (réseau interne)
+      - HOST=kumpa_host
+      - USER=${DB_USER}
+      - PASSWORD=${DB_PASSWORD}
+    volumes:
+      # Config Odoo (odoo.conf) — copier odoo.conf.example en odoo.conf
+      - ./backend/config:/etc/odoo:ro
+      # Modules/addons personnalisés
+      - ./backend/addons:/mnt/extra-addons:ro
+      # Données Odoo (filestore, sessions) — volume nommé cross-platform
+      - kumpa_odoo_data:/var/lib/odoo
+    command: odoo --without-demo=all
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8069/web/health"]
+      interval: 30s
+      timeout: 15s
+      retries: 10
+      start_period: 60s
+    networks:
+      - kumpa_net
+
+  # ── PostgreSQL 17 ──────────────────────────────────────────
+  kumpa_host:
+    image: postgres:17
+    container_name: kumpa_store_db
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    # env_file fournit POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    volumes:
+      # Données PostgreSQL — volume nommé (portable Windows/Linux)
+      - kumpa_pg_data:/var/lib/postgresql/data
+      # Répertoire de sauvegardes accessibles depuis l'hôte
+      - ./backend/backups:/backup
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - kumpa_net
+
+# ── Volumes nommés (portables Windows ↔ Linux VPS) ────────────
+volumes:
+  kumpa_pg_data:
+    name: kumpa_store_pg_data
+  kumpa_odoo_data:
+    name: kumpa_store_odoo_data
+
+# ── Réseau interne ─────────────────────────────────────────────
+networks:
+  kumpa_net:
+    name: kumpa_store_net
+    driver: bridge

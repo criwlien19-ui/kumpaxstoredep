@@ -1,0 +1,47 @@
+#version: '2'
+services:
+  kumpa_host:
+    image: postgres:17
+    container_name: kumpa_store_db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=${DB_NAME}
+    volumes:
+      - kumpa_store_data:/var/lib/postgresql/data
+      - /opt/odoo/kumpa_backups:/backup
+    ports:
+      - "5436:5432"
+    networks:
+      - kumpa_net
+
+  kumpa_app:
+    image: odoo:18
+    container_name: kumpa_store_app
+    #user: "${UID}:${GID}"
+    depends_on:
+      - kumpa_host
+    ports:
+      - "8071:8069"
+    environment:
+      - HOST=kumpa_host
+      - USER=${DB_USER}
+      - PASSWORD=${DB_PASSWORD}
+    command: odoo --database=${DB_NAME} --without-demo=all
+    volumes:
+      - /opt/odoo/kumpa_store/etc/config:/etc/odoo
+      - /opt/odoo/customs:/mnt/extra-addons
+      #- /opt/odoo/telnet/data/odoo_lib:/var/lib/odoo
+      #- ./data/filestore:/var/lib/odoo/filestore
+      #- /opt/odoo/telnet/data/filestore:/var/lib/odoo/.local/share/Odoo/filestore
+      - /opt/odoo/kumpa_store/data:/var/lib/odoo
+    networks:
+      - kumpa_net
+
+volumes:
+  kumpa_store_data:
+
+networks:
+  kumpa_net:
+    driver: bridge
